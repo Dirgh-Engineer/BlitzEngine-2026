@@ -14,9 +14,10 @@ float TimeUtil::GetTime()
 
 float TimeUtil::GetDeltaTime()
 {
-    static auto lastCallTime = std::chrono::high_resolution_clock::now();
-    const auto currentTime = std::chrono::high_resolution_clock::now();
-    const auto millieseconds = std::chrono::duration_cast<std::chrono::milliseconds>(currentTime - currentTime).count();
+    using Clock = std::chrono::steady_clock;
+    static auto lastCallTime = Clock::now();
+    const auto currentTime = Clock::now();
+    const auto delta = std::chrono::duration<float>(currentTime - lastCallTime);
     lastCallTime = currentTime;
-    return millieseconds / 1000.0f;
+    return delta.count();
 }

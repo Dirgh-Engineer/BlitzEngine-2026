@@ -8,16 +8,17 @@ using namespace BlitzEngine::Core;
 void WindowMessageHandler::Hook(HWND window, Callback cb)
 {
     mWindow = window;
-    mPreviousCallback = (Callback)GetWindowLongPtrA(window, GWLP_WNDPROC);
-    SetWindowLongA(window, GWLP_WNDPROC, (LONG_PTR)cb);
+    mPreviousCallback = (Callback)GetWindowLongPtrW(window, GWLP_WNDPROC);
+    SetWindowLongPtrW(window, GWLP_WNDPROC, (LONG_PTR)cb);
 }
 void WindowMessageHandler::Unhook()
 {
-    SetWindowLongPtrA(mWindow, GWLP_WNDPROC, (LONG_PTR)mPreviousCallback);
+    if (IsWindow(mWindow))
+        SetWindowLongPtrW(mWindow, GWLP_WNDPROC, (LONG_PTR)mPreviousCallback);
     mWindow = nullptr;
 }
 LRESULT WindowMessageHandler::ForwardMessage(HWND window, UINT msg, WPARAM mParam, LPARAM lParam)
 {
     ASSERT(mPreviousCallback != nullptr, "WindowMessageHandler: no callback is hooked!");
-    return CallWindowProcA((WNDPROC)mPreviousCallback, window, msg, mParam, lParam);
+    return CallWindowProcW((WNDPROC)mPreviousCallback, window, msg, mParam, lParam);
 }
