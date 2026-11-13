@@ -1,13 +1,63 @@
-<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+<?xml version='1.0' encoding='utf-8'?>
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003" ToolsVersion="4.0">
   <ItemGroup>
-    <Filter Include="Inc"><UniqueIdentifier>{046EEF33-E2F6-4ACA-B837-09F17491E408}</UniqueIdentifier></Filter>
-    <Filter Include="Src"><UniqueIdentifier>{D412207A-2191-4530-899A-ECCA70810482}</UniqueIdentifier></Filter>
-    <ClInclude Include="Inc\Color.h"><Filter>Inc</Filter></ClInclude>
-    <ClInclude Include="Inc\Common.h"><Filter>Inc</Filter></ClInclude>
-    <ClInclude Include="Inc\Graphics.h"><Filter>Inc</Filter></ClInclude>
-    <ClInclude Include="Inc\GraphicsSystem.h"><Filter>Inc</Filter></ClInclude>
-    <ClInclude Include="Src\Precompiled.h"><Filter>Src</Filter></ClInclude>
-    <ClCompile Include="Src\Precompiled.cpp"><Filter>Src</Filter></ClCompile>
-    <ClCompile Include="Src\GraphicsSystem.cpp"><Filter>Src</Filter></ClCompile>
+    <Filter Include="Inc">
+      <UniqueIdentifier>{046EEF33-E2F6-4ACA-B837-09F17491E408}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Src">
+      <UniqueIdentifier>{D412207A-2191-4530-899A-ECCA70810482}</UniqueIdentifier>
+    </Filter>
+    <ClInclude Include="Inc\Color.h">
+      <Filter>Inc</Filter>
+    </ClInclude>
+    <ClInclude Include="Inc\Common.h">
+      <Filter>Inc</Filter>
+    </ClInclude>
+    <ClInclude Include="Inc\Graphics.h">
+      <Filter>Inc</Filter>
+    </ClInclude>
+    <ClInclude Include="Inc\GraphicsSystem.h">
+      <Filter>Inc</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Precompiled.h">
+      <Filter>Src</Filter>
+    </ClInclude>
+    <ClCompile Include="Src\Precompiled.cpp">
+      <Filter>Src</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\GraphicsSystem.cpp">
+      <Filter>Src</Filter>
+    </ClCompile>
   </ItemGroup>
-</Project>
+  <ItemGroup>
+    <ClInclude Include="Inc\VertexTypes.h">
+      <Filter>Inc</Filter>
+    </ClInclude>
+    <ClInclude Include="Inc\MeshBuffer.h">
+      <Filter>Inc</Filter>
+    </ClInclude>
+    <ClInclude Include="Inc\VertexShader.h">
+      <Filter>Inc</Filter>
+    </ClInclude>
+    <ClInclude Include="Inc\PixelShader.h">
+      <Filter>Inc</Filter>
+    </ClInclude>
+    <ClInclude Include="Inc\ConstantBuffer.h">
+      <Filter>Inc</Filter>
+    </ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="Src\MeshBuffer.cpp">
+      <Filter>Src</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\VertexShader.cpp">
+      <Filter>Src</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\PixelShader.cpp">
+      <Filter>Src</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\ConstantBuffer.cpp">
+      <Filter>Src</Filter>
+    </ClCompile>
+  </ItemGroup>
+<ItemGroup><ClInclude Include="Inc\Camera.h"><Filter>Inc</Filter></ClInclude><ClCompile Include="Src\Camera.cpp"><Filter>Src</Filter></ClCompile></ItemGroup></Project>

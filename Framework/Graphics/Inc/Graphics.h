@@ -1,3 +1,9 @@
 #pragma once
 #include "Color.h"
 #include "GraphicsSystem.h"
+#include "VertexTypes.h"
+#include "MeshBuffer.h"
+#include "VertexShader.h"
+#include "PixelShader.h"
+#include "ConstantBuffer.h"
+#include "Camera.h"
