@@ -18,4 +18,11 @@ namespace BlitzEngine::Graphics
         Color color;
         static constexpr uint32_t Format = 0x01 | 0x02;
     };
+    struct VertexPX
+    {
+        Math::Vector3 position;
+        float u;
+        float v;
+        static constexpr uint32_t Format = 0x01 | 0x04;
+    };
 }

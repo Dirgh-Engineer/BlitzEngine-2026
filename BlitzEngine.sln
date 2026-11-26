@@ -35,9 +35,12 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Shaders", "Shaders", "{0E37
 		Assets\Shaders\DoSomething.fx = Assets\Shaders\DoSomething.fx
 		Assets\Shaders\DoColor.fx = Assets\Shaders\DoColor.fx
 		Assets\Shaders\HelloCube.fx = Assets\Shaders\HelloCube.fx
+		Assets\Shaders\MeshPX.fx = Assets\Shaders\MeshPX.fx
 	EndProjectSection
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "04_HelloCube", "VGP242\04_HelloCube\04_HelloCube.vcxproj", "{45E40B65-F2CB-4A0D-B7BC-B9DD9A98E3D7}"
+EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "05_MeshBuilder", "VGP242\05_MeshBuilder\05_MeshBuilder.vcxproj", "{369B3843-67EB-432D-92C5-2C91A9FA580E}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -50,13 +53,21 @@ Global
 	EndGlobalSection
 	GlobalSection(ProjectConfigurationPlatforms) = postSolution
 		{45E40B65-F2CB-4A0D-B7BC-B9DD9A98E3D7}.Debug|x64.ActiveCfg = Debug|x64
+		{369B3843-67EB-432D-92C5-2C91A9FA580E}.Debug|x64.ActiveCfg = Debug|x64
 		{45E40B65-F2CB-4A0D-B7BC-B9DD9A98E3D7}.Debug|x64.Build.0 = Debug|x64
+		{369B3843-67EB-432D-92C5-2C91A9FA580E}.Debug|x64.Build.0 = Debug|x64
 		{45E40B65-F2CB-4A0D-B7BC-B9DD9A98E3D7}.Release|x64.ActiveCfg = Release|x64
+		{369B3843-67EB-432D-92C5-2C91A9FA580E}.Release|x64.ActiveCfg = Release|x64
 		{45E40B65-F2CB-4A0D-B7BC-B9DD9A98E3D7}.Release|x64.Build.0 = Release|x64
+		{369B3843-67EB-432D-92C5-2C91A9FA580E}.Release|x64.Build.0 = Release|x64
 		{45E40B65-F2CB-4A0D-B7BC-B9DD9A98E3D7}.Debug|x86.ActiveCfg = Debug|x64
+		{369B3843-67EB-432D-92C5-2C91A9FA580E}.Debug|x86.ActiveCfg = Debug|x64
 		{45E40B65-F2CB-4A0D-B7BC-B9DD9A98E3D7}.Release|x86.ActiveCfg = Release|x64
+		{369B3843-67EB-432D-92C5-2C91A9FA580E}.Release|x86.ActiveCfg = Release|x64
 		{45E40B65-F2CB-4A0D-B7BC-B9DD9A98E3D7}.Debug|ARM64.ActiveCfg = Debug|x64
+		{369B3843-67EB-432D-92C5-2C91A9FA580E}.Debug|ARM64.ActiveCfg = Debug|x64
 		{45E40B65-F2CB-4A0D-B7BC-B9DD9A98E3D7}.Release|ARM64.ActiveCfg = Release|x64
+		{369B3843-67EB-432D-92C5-2C91A9FA580E}.Release|ARM64.ActiveCfg = Release|x64
 		{61EE9B46-C16B-445A-A091-01E6F8D9E522}.Debug|x64.ActiveCfg = Debug|x64
 		{61EE9B46-C16B-445A-A091-01E6F8D9E522}.Debug|x64.Build.0 = Debug|x64
 		{61EE9B46-C16B-445A-A091-01E6F8D9E522}.Debug|x86.ActiveCfg = Debug|Win32
@@ -171,6 +182,7 @@ Global
 	EndGlobalSection
 	GlobalSection(NestedProjects) = preSolution
 		{45E40B65-F2CB-4A0D-B7BC-B9DD9A98E3D7} = {E1000000-0000-4000-8000-000000000003}
+		{369B3843-67EB-432D-92C5-2C91A9FA580E} = {E1000000-0000-4000-8000-000000000003}
 		{61EE9B46-C16B-445A-A091-01E6F8D9E522} = {E1000000-0000-4000-8000-000000000002}
 		{6A00D4A1-9F5B-4D59-8948-4A273E005DE6} = {E1000000-0000-4000-8000-000000000003}
 		{8B30FEAB-DA0B-48B3-8632-C8DF9AFDC70F} = {E1000000-0000-4000-8000-000000000003}

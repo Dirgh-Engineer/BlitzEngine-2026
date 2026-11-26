@@ -39,7 +39,7 @@ void VertexShader::Initialize(const std::filesystem::path& shaderPath, uint32_t 
         SafeRelease(shaderBlob);
         throw std::runtime_error("Failed to create vertex shader");
     }
-    if ((format & 0x01) == 0 || (format & ~0x03u) != 0)
+    if ((format & 0x01) == 0 || (format & ~0x07u) != 0)
     {
         SafeRelease(shaderBlob);
         Terminate();
@@ -49,6 +49,8 @@ void VertexShader::Initialize(const std::filesystem::path& shaderPath, uint32_t 
     layout.push_back({ "POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, 0, D3D11_INPUT_PER_VERTEX_DATA, 0 });
     if (format & 0x02)
         layout.push_back({ "COLOR", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, D3D11_APPEND_ALIGNED_ELEMENT, D3D11_INPUT_PER_VERTEX_DATA, 0 });
+    if (format & 0x04)
+        layout.push_back({ "TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT, 0, D3D11_APPEND_ALIGNED_ELEMENT, D3D11_INPUT_PER_VERTEX_DATA, 0 });
     hr = device->CreateInputLayout(layout.data(), static_cast<UINT>(layout.size()), shaderBlob->GetBufferPointer(), shaderBlob->GetBufferSize(), &mInputLayout);
     SafeRelease(shaderBlob);
     if (FAILED(hr))
