@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|x64"><Configuration>Debug</Configuration><Platform>x64</Platform></ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64"><Configuration>Release</Configuration><Platform>x64</Platform></ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <ProjectGuid>{B34D0D18-63EF-437B-9FA8-05CEF921BC2A}</ProjectGuid><Keyword>Win32Proj</Keyword>
+    <RootNamespace>07_HelloDebug</RootNamespace><WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType><PlatformToolset>v143</PlatformToolset><CharacterSet>Unicode</CharacterSet>
+    <UseDebugLibraries Condition="'$(Configuration)'=='Debug'">true</UseDebugLibraries>
+    <UseDebugLibraries Condition="'$(Configuration)'=='Release'">false</UseDebugLibraries>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <ImportGroup Label="PropertySheets"><Import Project="..\..\VSProps\BlitzEngineApp.props" /></ImportGroup>
+  <ItemDefinitionGroup>
+    <ClCompile><AdditionalIncludeDirectories>..\..\External\ImGui;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories><LanguageStandard>stdcpp17</LanguageStandard><WarningLevel>Level3</WarningLevel><PreprocessorDefinitions>UNICODE;_UNICODE;%(PreprocessorDefinitions)</PreprocessorDefinitions></ClCompile>
+    <Link><SubSystem>Windows</SubSystem><GenerateDebugInformation>true</GenerateDebugInformation></Link>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClCompile Include="DebugState.cpp" /><ClCompile Include="WinMain.cpp" />
+    <ClInclude Include="DebugState.h" />
+    <ClCompile Include="..\..\External\ImGui\imgui.cpp" />
+    <ClCompile Include="..\..\External\ImGui\imgui_draw.cpp" />
+    <ClCompile Include="..\..\External\ImGui\imgui_tables.cpp" />
+    <ClCompile Include="..\..\External\ImGui\imgui_widgets.cpp" />
+    <ClCompile Include="..\..\External\ImGui\backends\imgui_impl_win32.cpp" />
+    <ClCompile Include="..\..\External\ImGui\backends\imgui_impl_dx11.cpp" />
+
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\Engine\BlitzEngine\BlitzEngine.vcxproj"><Project>{3C949F22-7DB5-428E-B238-66D21F8618ED}</Project></ProjectReference>
+  </ItemGroup>
+  <ItemGroup><ShaderSource Include="..\..\Assets\Shaders\DoTransform.fx" /></ItemGroup>
+  <Target Name="CopyShaderSources" AfterTargets="Build">
+    <Copy SourceFiles="@(ShaderSource)" DestinationFolder="$(TargetDir)Assets\Shaders" SkipUnchangedFiles="true" />
+  </Target>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+</Project>

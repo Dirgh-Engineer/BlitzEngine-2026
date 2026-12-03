@@ -251,4 +251,8 @@
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">
   </ImportGroup>
-<ItemGroup><ClInclude Include="Inc\Camera.h" /><ClCompile Include="Src\Camera.cpp" /></ItemGroup></Project>
+<ItemGroup><ClInclude Include="Inc\Camera.h" /><ClCompile Include="Src\Camera.cpp" /></ItemGroup><ItemGroup>
+    <ClInclude Include="Inc\SimpleDraw.h" />
+    <ClCompile Include="Src\SimpleDraw.cpp" />
+  </ItemGroup>
+</Project>

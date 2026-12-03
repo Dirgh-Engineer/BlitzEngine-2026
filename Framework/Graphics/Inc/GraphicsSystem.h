@@ -29,6 +29,7 @@ namespace BlitzEngine::Graphics
         uint32_t GetBackBufferWidth() const;
         uint32_t GetBackBufferHeight() const;
         float GetBackBufferAspectRatio() const;
+        HWND GetWindowHandle() const { return mSwapChainDesc.OutputWindow; }
         ID3D11Device* GetDevice();
         ID3D11DeviceContext* GetContext();
 
