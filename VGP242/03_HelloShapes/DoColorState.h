@@ -1,19 +1,18 @@
 #pragma once
 
-#include "TrianglePipeline.h"
+#include <BlitzEngine/Inc/BlitzEngine.h>
 
-#include <array>
-#include <cstddef>
-
-class DoColorState final : public BlitzEngine::AppState
+// five-pointed star, DoColor shader
+class DoColorState : public BlitzEngine::AppState
 {
 public:
-    void Initialize() override;
-    void Update(float deltaTime) override;
-    void Render() override;
-    void Terminate() override;
+	void Initialize() override;
+	void Terminate() override;
+	void Update(float deltaTime) override;
+	void Render() override;
 
 private:
-    std::array<TrianglePipeline, 4> mShapes;
-    std::size_t mShapeIndex = 0;
+	BlitzEngine::Graphics::MeshBuffer mMesh;
+	BlitzEngine::Graphics::VertexShader mVertexShader;
+	BlitzEngine::Graphics::PixelShader mPixelShader;
 };

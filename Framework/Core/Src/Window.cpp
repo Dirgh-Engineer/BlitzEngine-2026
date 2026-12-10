@@ -1,100 +1,85 @@
 #include "Precompiled.h"
 #include "Window.h"
+#include "DebugUtil.h"
 
-using namespace BlitzEngine;
 using namespace BlitzEngine::Core;
 
-LRESULT CALLBACK WindowMessageHandler(HWND handle, UINT msg, WPARAM wParam, LPARAM lParam)
+namespace
 {
-    switch (msg)
-    {
-    case WM_DESTROY:
-        {
-            PostQuitMessage(0);
-        }
-        break;
-        default:
-            break;
-    }
+	constexpr const wchar_t* kWindowClassName = L"BlitzEngineWindowClass";
 
-    return DefWindowProc(handle, msg, wParam, lParam);
+	LRESULT CALLBACK WindowProc(HWND window, UINT message, WPARAM wParam, LPARAM lParam)
+	{
+		if (message == WM_DESTROY)
+		{
+			PostQuitMessage(0);
+			return 0;
+		}
+		return DefWindowProcW(window, message, wParam, lParam);
+	}
 }
 
-void Window::Initialize(HINSTANCE instance, const std::wstring& appName, uint32_t width, uint32_t height)
+void Window::Initialize(HINSTANCE instance, const std::wstring& title, uint32_t width, uint32_t height)
 {
-    mInstance = instance;
-    mAppName = appName;
+	mInstance = instance;
 
-    WNDCLASSEX wcex{};
-    wcex.hInstance = instance;
-    wcex.cbSize = sizeof(WNDCLASSEX);
-    wcex.style = CS_HREDRAW | CS_VREDRAW;
-    wcex.lpfnWndProc = WindowMessageHandler; // when input from the device or keyboard or anything on the device sends message, what do?
-    wcex.cbClsExtra = 0;
-    wcex.cbWndExtra = 0;
-    wcex.hIcon = LoadIcon(nullptr, IDI_APPLICATION);
-    wcex.hCursor = LoadCursor(nullptr, IDC_ARROW);
-    wcex.hIconSm = LoadIcon(nullptr, IDI_APPLICATION);
-    wcex.hbrBackground = (HBRUSH)GetStockObject(BLACK_BRUSH);
-    wcex.lpszMenuName = nullptr;
-    wcex.lpszClassName = mAppName.c_str();
+	WNDCLASSEXW windowClass{};
+	windowClass.cbSize = sizeof(windowClass);
+	windowClass.style = CS_HREDRAW | CS_VREDRAW;
+	windowClass.lpfnWndProc = WindowProc;
+	windowClass.hInstance = instance;
+	windowClass.hIcon = LoadIconW(nullptr, IDI_APPLICATION);
+	windowClass.hIconSm = LoadIconW(nullptr, IDI_APPLICATION);
+	windowClass.hCursor = LoadCursorW(nullptr, IDC_ARROW);
+	windowClass.hbrBackground = static_cast<HBRUSH>(GetStockObject(BLACK_BRUSH));
+	windowClass.lpszClassName = kWindowClassName;
+	RegisterClassExW(&windowClass);
 
-    RegisterClassEx(&wcex);
+	// convert the requested client size into an outer window size
+	RECT frame{ 0, 0, static_cast<LONG>(width), static_cast<LONG>(height) };
+	AdjustWindowRect(&frame, WS_OVERLAPPEDWINDOW, FALSE);
 
-    mScreenRect = { 0, 0, (LONG)width, (LONG)height };
-    AdjustWindowRect(&mScreenRect, WS_OVERLAPPEDWINDOW, FALSE);
+	// never larger than the desktop, and centered on it
+	RECT desktop{};
+	SystemParametersInfoW(SPI_GETWORKAREA, 0, &desktop, 0);
+	const int outerWidth = std::min<int>(frame.right - frame.left, desktop.right - desktop.left);
+	const int outerHeight = std::min<int>(frame.bottom - frame.top, desktop.bottom - desktop.top);
+	const int left = desktop.left + ((desktop.right - desktop.left) - outerWidth) / 2;
+	const int top = desktop.top + ((desktop.bottom - desktop.top) - outerHeight) / 2;
 
-    const int screenWidth = GetSystemMetrics(SM_CXSCREEN);
-    const int screenHeight= GetSystemMetrics(SM_CYSCREEN);
-    const int winWidth = std::min(static_cast<int>(mScreenRect.right - mScreenRect.left), screenWidth);
-    const int winHeight= std::min(static_cast<int>(mScreenRect.bottom - mScreenRect.top), screenHeight);
-    const int left = (screenWidth - winWidth) / 2;
-    const int top = (screenHeight- winHeight) / 2;
+	mWindow = CreateWindowExW(
+		0, kWindowClassName, title.c_str(), WS_OVERLAPPEDWINDOW,
+		left, top, outerWidth, outerHeight,
+		nullptr, nullptr, instance, nullptr);
+	ASSERT(mWindow != nullptr, "Window: failed to create window");
 
-    mScreenRect.left = left;
-    mScreenRect.top = top;
-
-    mWindow = CreateWindow(
-        mAppName.c_str(),
-        mAppName.c_str(),
-        WS_OVERLAPPEDWINDOW,
-        left, top,
-        winWidth, winHeight,
-        nullptr, nullptr,
-        instance, nullptr);
-
-    ShowWindow(mWindow, SW_SHOWNORMAL);
-    SetCursorPos(screenWidth / 2, screenHeight / 2);
-    mIsActive = (mWindow != nullptr);
+	ShowWindow(mWindow, SW_SHOWNORMAL);
+	UpdateWindow(mWindow);
+	mIsActive = (mWindow != nullptr);
 }
+
 void Window::Terminate()
 {
-    DestroyWindow(mWindow);
-    UnregisterClass(mAppName.c_str(), mInstance);
-    mWindow = nullptr;
-    mInstance = nullptr;
-    mIsActive = false;
+	if (mWindow != nullptr)
+	{
+		DestroyWindow(mWindow);
+		mWindow = nullptr;
+	}
+	UnregisterClassW(kWindowClassName, mInstance);
+	mInstance = nullptr;
+	mIsActive = false;
 }
 
 void Window::ProcessMessage()
 {
-    MSG msg{};
-    while (PeekMessage(&msg, nullptr, 0, 0, PM_REMOVE))
-    {
-        TranslateMessage(&msg);
-        DispatchMessage(&msg);
-        if (WM_QUIT == msg.message)
-        {
-            mIsActive = false;
-        }
-    }
-}
-
-HWND Window::GetWindowHandle() const
-{
-    return mWindow;
-}
-bool Window::IsActive() const
-{
-    return mIsActive;
+	MSG message{};
+	while (PeekMessageW(&message, nullptr, 0, 0, PM_REMOVE))
+	{
+		if (message.message == WM_QUIT)
+		{
+			mIsActive = false;
+		}
+		TranslateMessage(&message);
+		DispatchMessageW(&message);
+	}
 }

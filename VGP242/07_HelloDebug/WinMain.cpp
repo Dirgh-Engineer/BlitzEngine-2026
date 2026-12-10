@@ -1,14 +1,12 @@
-#include <BlitzEngine/Inc/BlitzEngine.h>
-#include "DebugState.h"
+#include "GameState.h"
 
 int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int)
 {
-    BlitzEngine::AppConfig config;
-    config.appName = L"Hello Debug - SimpleDraw";
-    config.winWidth = 1160;
-    config.winHeight = 720;
-    auto& app = BlitzEngine::MainApp();
-    app.AddState<DebugState>("DebugState");
-    app.Run(config);
-    return 0;
+	BlitzEngine::AppConfig settings;
+	settings.appName = L"Blitz 07 - Hello Debug (ImGui panel, WASD/QE move, right mouse look)";
+
+	BlitzEngine::App& engine = BlitzEngine::MainApp();
+	engine.AddState<GameState>("GameState");
+	engine.Run(settings);
+	return 0;
 }

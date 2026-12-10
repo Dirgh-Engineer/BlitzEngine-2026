@@ -1,24 +1,26 @@
-struct VS_INPUT
+// Vertices are already in clip space (-1..1 on both axes); the color is interpolated across each triangle.
+
+struct VSInput
 {
     float3 position : POSITION;
-    float4 color : COLOR;
+    float4 color    : COLOR;
 };
 
-struct VS_OUTPUT
+struct VSOutput
 {
-    float4 position : SV_POSITION;
-    float4 color : COLOR;
+    float4 position : SV_Position;
+    float4 color    : COLOR;
 };
 
-VS_OUTPUT VS(VS_INPUT input)
+VSOutput VS(VSInput input)
 {
-    VS_OUTPUT output;
+    VSOutput output;
     output.position = float4(input.position, 1.0f);
     output.color = input.color;
     return output;
 }
 
-float4 PS(VS_OUTPUT input) : SV_Target
+float4 PS(VSOutput input) : SV_Target
 {
     return input.color;
 }

@@ -1,32 +1,27 @@
 #pragma once
+
 #include "Common.h"
-#include <cstdint>
 
 namespace BlitzEngine::Graphics
 {
-    class ConstantBuffer
-    {
-    public:
-        ConstantBuffer() = default;
-        virtual ~ConstantBuffer();
-        ConstantBuffer(const ConstantBuffer&) = delete;
-        ConstantBuffer& operator=(const ConstantBuffer&) = delete;
+	class ConstantBuffer
+	{
+	public:
+		ConstantBuffer() = default;
+		~ConstantBuffer();
 
-        void Initialize(uint32_t bufferSize);
-        void Terminate();
-        void Update(const void* data) const;
-        void BindVS(uint32_t slot) const;
-        void BindPS(uint32_t slot) const;
+		ConstantBuffer(const ConstantBuffer&) = delete;
+		ConstantBuffer& operator=(const ConstantBuffer&) = delete;
 
-    private:
-        ID3D11Buffer* mConstantBuffer = nullptr;
-    };
+		// size in bytes, must be a multiple of 16
+		void Initialize(uint32_t size);
+		void Terminate();
 
-    template<class T>
-    class TypedConstantBuffer final : public ConstantBuffer
-    {
-    public:
-        void Initialize() { ConstantBuffer::Initialize(sizeof(T)); }
-        void Update(const T& data) const { ConstantBuffer::Update(&data); }
-    };
+		void Update(const void* data) const;
+		void BindVS(uint32_t slot) const;
+		void BindPS(uint32_t slot) const;
+
+	private:
+		ID3D11Buffer* mBuffer = nullptr;
+	};
 }

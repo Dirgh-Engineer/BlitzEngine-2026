@@ -1,223 +1,211 @@
 #include "Precompiled.h"
 #include "GraphicsSystem.h"
-#include <memory>
-#include <stdexcept>
-#include <wrl/client.h>
 
 using namespace BlitzEngine;
 using namespace BlitzEngine::Graphics;
 
 namespace
 {
-    std::unique_ptr<GraphicsSystem> sGraphicsSystem;
-    Core::WindowMessageHandler sWindowMessageHandler;
-
-    void CheckGraphicsResult(HRESULT result, const char* message)
-    {
-        if (FAILED(result))
-            throw std::runtime_error(message);
-    }
-}
-
-LRESULT CALLBACK GraphicsSystem::GraphicsSystemMessageHandler(HWND window, UINT msg, WPARAM wParam, LPARAM lParam)
-{
-    if (sGraphicsSystem && msg == WM_SIZE && wParam != SIZE_MINIMIZED)
-    {
-        try
-        {
-            sGraphicsSystem->Resize(LOWORD(lParam), HIWORD(lParam));
-        }
-        catch (const std::exception& error)
-        {
-            LOG("GraphicsSystem: %s", error.what());
-            PostQuitMessage(1);
-        }
-    }
-    return sWindowMessageHandler.ForwardMessage(window, msg, wParam, lParam);
+	std::unique_ptr<GraphicsSystem> sGraphicsSystem;
+	Core::WindowMessageHandler sMessageHandler;
 }
 
 void GraphicsSystem::StaticInitialize(HWND window, bool fullscreen)
 {
-    if (sGraphicsSystem)
-        throw std::logic_error("GraphicsSystem is already initialized");
-
-    auto graphics = std::make_unique<GraphicsSystem>();
-    graphics->Initialize(window, fullscreen);
-    sGraphicsSystem = std::move(graphics);
-    sWindowMessageHandler.Hook(window, GraphicsSystemMessageHandler);
+	ASSERT(sGraphicsSystem == nullptr, "GraphicsSystem: already initialized");
+	sGraphicsSystem = std::make_unique<GraphicsSystem>();
+	sGraphicsSystem->Initialize(window, fullscreen);
 }
 
 void GraphicsSystem::StaticTerminate()
 {
-    sWindowMessageHandler.Unhook();
-    sGraphicsSystem.reset();
+	if (sGraphicsSystem != nullptr)
+	{
+		sGraphicsSystem->Terminate();
+		sGraphicsSystem.reset();
+	}
 }
 
 GraphicsSystem* GraphicsSystem::Get()
 {
-    return sGraphicsSystem.get();
+	ASSERT(sGraphicsSystem != nullptr, "GraphicsSystem: not initialized");
+	return sGraphicsSystem.get();
 }
 
 GraphicsSystem::~GraphicsSystem()
 {
-    Terminate();
+	ASSERT(mDevice == nullptr && mContext == nullptr, "GraphicsSystem: Terminate must be called first");
 }
 
 void GraphicsSystem::Initialize(HWND window, bool fullscreen)
 {
-    RECT clientRect{};
-    if (!GetClientRect(window, &clientRect))
-        throw std::runtime_error("GraphicsSystem could not read the client area");
+	RECT client{};
+	GetClientRect(window, &client);
+	mWidth = std::max<uint32_t>(1u, static_cast<uint32_t>(client.right - client.left));
+	mHeight = std::max<uint32_t>(1u, static_cast<uint32_t>(client.bottom - client.top));
 
-    DXGI_SWAP_CHAIN_DESC swapChainDesc{};
-    swapChainDesc.BufferCount = 2;
-    swapChainDesc.BufferDesc.Width = clientRect.right - clientRect.left;
-    swapChainDesc.BufferDesc.Height = clientRect.bottom - clientRect.top;
-    swapChainDesc.BufferDesc.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
-    swapChainDesc.BufferDesc.RefreshRate = { 60, 1 };
-    swapChainDesc.BufferUsage = DXGI_USAGE_RENDER_TARGET_OUTPUT;
-    swapChainDesc.OutputWindow = window;
-    swapChainDesc.SampleDesc.Count = 1;
-    swapChainDesc.Windowed = !fullscreen;
-    swapChainDesc.SwapEffect = DXGI_SWAP_EFFECT_DISCARD;
+	DXGI_SWAP_CHAIN_DESC swapChainDesc{};
+	swapChainDesc.BufferCount = 2;
+	swapChainDesc.BufferDesc.Width = mWidth;
+	swapChainDesc.BufferDesc.Height = mHeight;
+	swapChainDesc.BufferDesc.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
+	swapChainDesc.BufferDesc.RefreshRate.Numerator = 60;
+	swapChainDesc.BufferDesc.RefreshRate.Denominator = 1;
+	swapChainDesc.BufferUsage = DXGI_USAGE_RENDER_TARGET_OUTPUT;
+	swapChainDesc.OutputWindow = window;
+	swapChainDesc.SampleDesc.Count = 1;
+	swapChainDesc.SampleDesc.Quality = 0;
+	swapChainDesc.Windowed = fullscreen ? FALSE : TRUE;
+	swapChainDesc.SwapEffect = DXGI_SWAP_EFFECT_DISCARD;
 
-    const D3D_FEATURE_LEVEL featureLevels[] = { D3D_FEATURE_LEVEL_11_1, D3D_FEATURE_LEVEL_11_0 };
-    HRESULT result = D3D11CreateDeviceAndSwapChain(nullptr, D3D_DRIVER_TYPE_HARDWARE, nullptr, 0,
-        featureLevels, ARRAYSIZE(featureLevels), D3D11_SDK_VERSION, &swapChainDesc,
-        &mSwapChain, &mD3DDevice, nullptr, &mImmediateContext);
-    if (FAILED(result))
-    {
-        result = D3D11CreateDeviceAndSwapChain(nullptr, D3D_DRIVER_TYPE_WARP, nullptr, 0,
-            featureLevels, ARRAYSIZE(featureLevels), D3D11_SDK_VERSION, &swapChainDesc,
-            &mSwapChain, &mD3DDevice, nullptr, &mImmediateContext);
-    }
-    CheckGraphicsResult(result, "GraphicsSystem could not create the device and swap chain");
-    CheckGraphicsResult(mSwapChain->GetDesc(&mSwapChainDesc), "GraphicsSystem could not read the swap chain");
-    Resize(GetBackBufferWidth(), GetBackBufferHeight());
+	const D3D_FEATURE_LEVEL featureLevels[] = { D3D_FEATURE_LEVEL_11_1, D3D_FEATURE_LEVEL_11_0 };
+
+	UINT flags = 0;
+#if defined(_DEBUG)
+	flags |= D3D11_CREATE_DEVICE_DEBUG;
+#endif
+
+	auto createDevice = [&](UINT createFlags, UINT levelCount)
+	{
+		return D3D11CreateDeviceAndSwapChain(
+			nullptr, D3D_DRIVER_TYPE_HARDWARE, nullptr, createFlags,
+			featureLevels, levelCount, D3D11_SDK_VERSION,
+			&swapChainDesc, &mSwapChain, &mDevice, nullptr, &mContext);
+	};
+
+	HRESULT hr = createDevice(flags, 2);
+	if (hr == E_INVALIDARG)
+	{
+		// older runtimes do not know feature level 11.1
+		hr = createDevice(flags, 1);
+	}
+	if (FAILED(hr) && (flags & D3D11_CREATE_DEVICE_DEBUG) != 0)
+	{
+		// the debug layer is an optional Windows feature; run without it
+		flags &= ~static_cast<UINT>(D3D11_CREATE_DEVICE_DEBUG);
+		hr = createDevice(flags, 2);
+		if (hr == E_INVALIDARG)
+		{
+			hr = createDevice(flags, 1);
+		}
+	}
+	ASSERT(SUCCEEDED(hr), "GraphicsSystem: failed to create the device and swap chain");
+
+	CreateBackBufferViews();
+	sMessageHandler.Hook(window, GraphicsSystem::GraphicsSystemMessageHandler);
 }
 
 void GraphicsSystem::Terminate()
 {
-    if (mSwapChain)
-        mSwapChain->SetFullscreenState(FALSE, nullptr);
-    if (mImmediateContext)
-        mImmediateContext->ClearState();
+	sMessageHandler.Unhook();
 
-    SafeRelease(mDepthStencilView);
-    SafeRelease(mDepthStencilBuffer);
-    SafeRelease(mRenderTargetView);
-    SafeRelease(mSwapChain);
-    SafeRelease(mImmediateContext);
-    SafeRelease(mD3DDevice);
+	if (mContext != nullptr)
+	{
+		mContext->ClearState();
+	}
+	SafeRelease(mDepthView);
+	SafeRelease(mDepthBuffer);
+	SafeRelease(mRenderTargetView);
+	SafeRelease(mSwapChain);
+	SafeRelease(mContext);
+	SafeRelease(mDevice);
 }
 
 void GraphicsSystem::BeginRender()
 {
-    ResetRenderTarget();
-    ResetViewport();
-    const float rgba[] = { mClearColor.x, mClearColor.y, mClearColor.z, mClearColor.w };
-    mImmediateContext->ClearRenderTargetView(mRenderTargetView, rgba);
-    mImmediateContext->ClearDepthStencilView(mDepthStencilView, D3D11_CLEAR_DEPTH | D3D11_CLEAR_STENCIL, 1.0f, 0);
+	ResetRenderTarget();
+	ResetViewport();
+	mContext->ClearRenderTargetView(mRenderTargetView, &mClearColor.r);
+	mContext->ClearDepthStencilView(mDepthView, D3D11_CLEAR_DEPTH | D3D11_CLEAR_STENCIL, 1.0f, 0);
 }
 
 void GraphicsSystem::EndRender()
 {
-    CheckGraphicsResult(mSwapChain->Present(mVSync, 0), "GraphicsSystem could not present the frame");
+	mSwapChain->Present(mVSync, 0);
 }
 
 void GraphicsSystem::ToggleFullScreen()
 {
-    BOOL fullscreen = FALSE;
-    CheckGraphicsResult(mSwapChain->GetFullscreenState(&fullscreen, nullptr), "GraphicsSystem could not read fullscreen state");
-    CheckGraphicsResult(mSwapChain->SetFullscreenState(!fullscreen, nullptr), "GraphicsSystem could not change fullscreen state");
-}
-
-void GraphicsSystem::Resize(uint32_t width, uint32_t height)
-{
-    if (width == 0 || height == 0)
-        return;
-
-    mImmediateContext->OMSetRenderTargets(0, nullptr, nullptr);
-    SafeRelease(mRenderTargetView);
-    SafeRelease(mDepthStencilView);
-    SafeRelease(mDepthStencilBuffer);
-
-    if (width != GetBackBufferWidth() || height != GetBackBufferHeight())
-    {
-        CheckGraphicsResult(mSwapChain->ResizeBuffers(0, 0, 0, DXGI_FORMAT_UNKNOWN, 0),
-            "GraphicsSystem could not resize the back buffer");
-        CheckGraphicsResult(mSwapChain->GetDesc(&mSwapChainDesc), "GraphicsSystem could not read the resized swap chain");
-    }
-
-    Microsoft::WRL::ComPtr<ID3D11Texture2D> backBuffer;
-    CheckGraphicsResult(mSwapChain->GetBuffer(0, IID_PPV_ARGS(backBuffer.GetAddressOf())),
-        "GraphicsSystem could not get the back buffer");
-    CheckGraphicsResult(mD3DDevice->CreateRenderTargetView(backBuffer.Get(), nullptr, &mRenderTargetView),
-        "GraphicsSystem could not create the render target");
-
-    D3D11_TEXTURE2D_DESC depthDesc{};
-    depthDesc.Width = GetBackBufferWidth();
-    depthDesc.Height = GetBackBufferHeight();
-    depthDesc.MipLevels = 1;
-    depthDesc.ArraySize = 1;
-    depthDesc.Format = DXGI_FORMAT_D24_UNORM_S8_UINT;
-    depthDesc.SampleDesc.Count = 1;
-    depthDesc.Usage = D3D11_USAGE_DEFAULT;
-    depthDesc.BindFlags = D3D11_BIND_DEPTH_STENCIL;
-
-    CheckGraphicsResult(mD3DDevice->CreateTexture2D(&depthDesc, nullptr, &mDepthStencilBuffer),
-        "GraphicsSystem could not create the depth buffer");
-    CheckGraphicsResult(mD3DDevice->CreateDepthStencilView(mDepthStencilBuffer, nullptr, &mDepthStencilView),
-        "GraphicsSystem could not create the depth view");
-
-    mViewport.Width = static_cast<float>(GetBackBufferWidth());
-    mViewport.Height = static_cast<float>(GetBackBufferHeight());
-    mViewport.MaxDepth = 1.0f;
-    ResetRenderTarget();
-    ResetViewport();
+	BOOL fullscreen = FALSE;
+	mSwapChain->GetFullscreenState(&fullscreen, nullptr);
+	mSwapChain->SetFullscreenState(!fullscreen, nullptr);
 }
 
 void GraphicsSystem::ResetRenderTarget()
 {
-    mImmediateContext->OMSetRenderTargets(1, &mRenderTargetView, mDepthStencilView);
+	mContext->OMSetRenderTargets(1, &mRenderTargetView, mDepthView);
 }
 
 void GraphicsSystem::ResetViewport()
 {
-    mImmediateContext->RSSetViewports(1, &mViewport);
+	mContext->RSSetViewports(1, &mViewport);
 }
 
-void GraphicsSystem::SetClearColor(const Color& color)
+void GraphicsSystem::Resize(uint32_t width, uint32_t height)
 {
-    mClearColor = color;
+	if (width == 0 || height == 0 || mSwapChain == nullptr)
+	{
+		return;	// minimized
+	}
+
+	mContext->OMSetRenderTargets(0, nullptr, nullptr);
+	SafeRelease(mRenderTargetView);
+	SafeRelease(mDepthView);
+	SafeRelease(mDepthBuffer);
+
+	if (width != mWidth || height != mHeight)
+	{
+		const HRESULT hr = mSwapChain->ResizeBuffers(0, width, height, DXGI_FORMAT_UNKNOWN, 0);
+		ASSERT(SUCCEEDED(hr), "GraphicsSystem: failed to resize the swap chain");
+		mWidth = width;
+		mHeight = height;
+	}
+
+	CreateBackBufferViews();
 }
 
-void GraphicsSystem::SetVSync(bool vSync)
+void GraphicsSystem::CreateBackBufferViews()
 {
-    mVSync = vSync ? 1 : 0;
+	ID3D11Texture2D* backBuffer = nullptr;
+	HRESULT hr = mSwapChain->GetBuffer(0, IID_PPV_ARGS(&backBuffer));
+	ASSERT(SUCCEEDED(hr), "GraphicsSystem: failed to get the back buffer");
+
+	hr = mDevice->CreateRenderTargetView(backBuffer, nullptr, &mRenderTargetView);
+	ASSERT(SUCCEEDED(hr), "GraphicsSystem: failed to create the render target view");
+	SafeRelease(backBuffer);
+
+	D3D11_TEXTURE2D_DESC depthDesc{};
+	depthDesc.Width = mWidth;
+	depthDesc.Height = mHeight;
+	depthDesc.MipLevels = 1;
+	depthDesc.ArraySize = 1;
+	depthDesc.Format = DXGI_FORMAT_D24_UNORM_S8_UINT;
+	depthDesc.SampleDesc.Count = 1;
+	depthDesc.SampleDesc.Quality = 0;
+	depthDesc.Usage = D3D11_USAGE_DEFAULT;
+	depthDesc.BindFlags = D3D11_BIND_DEPTH_STENCIL;
+
+	hr = mDevice->CreateTexture2D(&depthDesc, nullptr, &mDepthBuffer);
+	ASSERT(SUCCEEDED(hr), "GraphicsSystem: failed to create the depth buffer");
+
+	hr = mDevice->CreateDepthStencilView(mDepthBuffer, nullptr, &mDepthView);
+	ASSERT(SUCCEEDED(hr), "GraphicsSystem: failed to create the depth view");
+
+	mViewport = {};
+	mViewport.Width = static_cast<float>(mWidth);
+	mViewport.Height = static_cast<float>(mHeight);
+	mViewport.MinDepth = 0.0f;
+	mViewport.MaxDepth = 1.0f;
+
+	ResetRenderTarget();
+	ResetViewport();
 }
 
-uint32_t GraphicsSystem::GetBackBufferWidth() const
+LRESULT CALLBACK GraphicsSystem::GraphicsSystemMessageHandler(HWND window, UINT message, WPARAM wParam, LPARAM lParam)
 {
-    return mSwapChainDesc.BufferDesc.Width;
-}
-
-uint32_t GraphicsSystem::GetBackBufferHeight() const
-{
-    return mSwapChainDesc.BufferDesc.Height;
-}
-
-float GraphicsSystem::GetBackBufferAspectRatio() const
-{
-    return static_cast<float>(GetBackBufferWidth()) / static_cast<float>(GetBackBufferHeight());
-}
-
-ID3D11Device* GraphicsSystem::GetDevice()
-{
-    return mD3DDevice;
-}
-
-ID3D11DeviceContext* GraphicsSystem::GetContext()
-{
-    return mImmediateContext;
+	if (sGraphicsSystem != nullptr && message == WM_SIZE && wParam != SIZE_MINIMIZED)
+	{
+		sGraphicsSystem->Resize(LOWORD(lParam), HIWORD(lParam));
+	}
+	return sMessageHandler.Forward(window, message, wParam, lParam);
 }

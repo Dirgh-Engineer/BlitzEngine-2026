@@ -1,14 +1,18 @@
 #pragma once
-#include "TrianglePipeline.h"
 
-class DoSomethingState final : public BlitzEngine::AppState
+#include <BlitzEngine/Inc/BlitzEngine.h>
+
+// indexed hexagon, position-only DoSomething shader
+class DoSomethingState : public BlitzEngine::AppState
 {
 public:
-    void Initialize() override;
-    void Update(float deltaTime) override;
-    void Render() override;
-    void Terminate() override;
+	void Initialize() override;
+	void Terminate() override;
+	void Update(float deltaTime) override;
+	void Render() override;
 
 private:
-    TrianglePipeline mTriangle;
+	BlitzEngine::Graphics::MeshBuffer mFill;
+	BlitzEngine::Graphics::VertexShader mVertexShader;
+	BlitzEngine::Graphics::PixelShader mPixelShader;
 };

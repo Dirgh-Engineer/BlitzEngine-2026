@@ -1,19 +1,18 @@
 #include "MainState.h"
 
+using namespace BlitzEngine;
+using namespace BlitzEngine::Graphics;
 using namespace BlitzEngine::Input;
 
 void MainState::Initialize()
 {
-    LOG("MAIN STATE INITIALIZED");
+	GraphicsSystem::Get()->SetClearColor(Colors::Indigo);
 }
 
-void MainState::Update(float)
+void MainState::Update(float deltaTime)
 {
-    if (InputSystem::Get()->IsKeyPressed(KeyCode::SPACE))
-        BlitzEngine::MainApp().ChangeState("GameState");
-}
-
-void MainState::Terminate()
-{
-    LOG("MAIN STATE IS TERMINATED");
+	if (InputSystem::Get()->IsKeyPressed(KeyCode::SPACE))
+	{
+		MainApp().ChangeState("GameState");
+	}
 }

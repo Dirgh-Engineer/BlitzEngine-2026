@@ -1,28 +1,53 @@
 #pragma once
+
+#include "Common.h"
 #include "Color.h"
-#include <Math/Inc/Vector3.h>
-#include <cstdint>
 
 namespace BlitzEngine::Graphics
 {
-    // Vertex formats demonstrated in the Week 05 graphics lesson.
-    struct Vertex
-    {
-        Math::Vector3 position;
-        static constexpr uint32_t Format = 0x01;
-    };
+	// which elements a vertex contains; the bit order is also the order they appear in memory
+	constexpr uint32_t VE_Position = 0x1 << 0;
+	constexpr uint32_t VE_Normal = 0x1 << 1;
+	constexpr uint32_t VE_Tangent = 0x1 << 2;
+	constexpr uint32_t VE_Color = 0x1 << 3;
+	constexpr uint32_t VE_TexCoord = 0x1 << 4;
+	constexpr uint32_t VE_BlendIndex = 0x1 << 5;
+	constexpr uint32_t VE_BlendWeight = 0x1 << 6;
 
-    struct VertexPC
-    {
-        Math::Vector3 position;
-        Color color;
-        static constexpr uint32_t Format = 0x01 | 0x02;
-    };
-    struct VertexPX
-    {
-        Math::Vector3 position;
-        float u;
-        float v;
-        static constexpr uint32_t Format = 0x01 | 0x04;
-    };
+#define VERTEX_FORMAT(fmt) \
+	static constexpr uint32_t Format = fmt
+
+	struct VertexP
+	{
+		VERTEX_FORMAT(VE_Position);
+		Math::Vector3 position;
+	};
+
+	struct VertexPC
+	{
+		VERTEX_FORMAT(VE_Position | VE_Color);
+		Math::Vector3 position;
+		Color color;
+	};
+
+	struct VertexPX
+	{
+		VERTEX_FORMAT(VE_Position | VE_TexCoord);
+		Math::Vector3 position;
+		Math::Vector2 uvCoord;
+	};
+
+	// the full vertex used for lit, textured and skinned models
+	struct Vertex
+	{
+		VERTEX_FORMAT(VE_Position | VE_Normal | VE_Tangent | VE_TexCoord | VE_BlendIndex | VE_BlendWeight);
+		static constexpr int MaxBoneWeights = 4;
+
+		Math::Vector3 position;
+		Math::Vector3 normal;
+		Math::Vector3 tangent;
+		Math::Vector2 uvCoord;
+		int boneIndices[MaxBoneWeights] = {};
+		float boneWeights[MaxBoneWeights] = {};
+	};
 }

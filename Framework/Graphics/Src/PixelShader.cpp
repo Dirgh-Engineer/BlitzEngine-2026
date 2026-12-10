@@ -1,43 +1,70 @@
 #include "Precompiled.h"
-#include "../Inc/PixelShader.h"
-#include "../Inc/GraphicsSystem.h"
-#include <stdexcept>
-#include <string>
-#include <Windows.h>
+#include "PixelShader.h"
+#include "GraphicsSystem.h"
 
+using namespace BlitzEngine;
 using namespace BlitzEngine::Graphics;
 
-PixelShader::~PixelShader() { Terminate(); }
+namespace
+{
+	// Compiles one entry point of an .fx file. Returns null (and logs the compiler output) on failure.
+	// The caller owns the returned blob.
+	ID3DBlob* CompileShaderFile(const std::filesystem::path& path, const char* entryPoint, const char* target)
+	{
+		UINT flags = D3DCOMPILE_ENABLE_STRICTNESS;
+#if defined(_DEBUG)
+		flags |= D3DCOMPILE_DEBUG | D3DCOMPILE_SKIP_OPTIMIZATION;
+#else
+		flags |= D3DCOMPILE_OPTIMIZATION_LEVEL3;
+#endif
+
+		ID3DBlob* code = nullptr;
+		ID3DBlob* errors = nullptr;
+		const HRESULT hr = D3DCompileFromFile(
+			path.c_str(), nullptr, D3D_COMPILE_STANDARD_FILE_INCLUDE,
+			entryPoint, target, flags, 0, &code, &errors);
+
+		if (errors != nullptr)
+		{
+			LOG("%s", static_cast<const char*>(errors->GetBufferPointer()));
+			errors->Release();
+		}
+		if (FAILED(hr))
+		{
+			LOG("Shader: could not compile %s (%s)", path.string().c_str(), entryPoint);
+			ASSERT(false, "Shader: compile failed, check the working directory and the .fx file");
+			if (code != nullptr)
+			{
+				code->Release();
+			}
+			return nullptr;
+		}
+		return code;
+	}
+}
+
 
 void PixelShader::Initialize(const std::filesystem::path& shaderPath)
 {
-    Terminate();
-    ID3DBlob* shaderBlob = nullptr;
-    ID3DBlob* errorBlob = nullptr;
-    UINT flags = D3DCOMPILE_ENABLE_STRICTNESS;
-#ifdef _DEBUG
-    flags |= D3DCOMPILE_DEBUG | D3DCOMPILE_SKIP_OPTIMIZATION;
-#endif
-    const HRESULT hr = D3DCompileFromFile(shaderPath.c_str(), nullptr,
-        D3D_COMPILE_STANDARD_FILE_INCLUDE, "PS", "ps_5_0", flags, 0, &shaderBlob, &errorBlob);
-    if (FAILED(hr))
-    {
-        std::string message = "Failed to compile pixel shader";
-        if (errorBlob) message += ": " + std::string(static_cast<const char*>(errorBlob->GetBufferPointer()), errorBlob->GetBufferSize());
-        message += "\nShader: " + shaderPath.string();
-        MessageBoxA(nullptr, message.c_str(), "BlitzEngine shader compilation error", MB_OK | MB_ICONERROR);
-        SafeRelease(shaderBlob); SafeRelease(errorBlob);
-        throw std::runtime_error(message);
-    }
-    SafeRelease(errorBlob);
-    const HRESULT create = GraphicsSystem::Get()->GetDevice()->CreatePixelShader(shaderBlob->GetBufferPointer(), shaderBlob->GetBufferSize(), nullptr, &mPixelShader);
-    SafeRelease(shaderBlob);
-    if (FAILED(create)) throw std::runtime_error("Failed to create pixel shader");
+	ID3DBlob* code = CompileShaderFile(shaderPath, "PS", "ps_5_0");
+	if (code == nullptr)
+	{
+		return;
+	}
+
+	const HRESULT hr = GraphicsSystem::Get()->GetDevice()->CreatePixelShader(
+		code->GetBufferPointer(), code->GetBufferSize(), nullptr, &mShader);
+	ASSERT(SUCCEEDED(hr), "PixelShader: failed to create the shader");
+
+	code->Release();
 }
 
-void PixelShader::Terminate() { SafeRelease(mPixelShader); }
+void PixelShader::Terminate()
+{
+	SafeRelease(mShader);
+}
 
 void PixelShader::Bind() const
 {
-    GraphicsSystem::Get()->GetContext()->PSSetShader(mPixelShader, nullptr, 0);
+	GraphicsSystem::Get()->GetContext()->PSSetShader(mShader, nullptr, 0);
 }

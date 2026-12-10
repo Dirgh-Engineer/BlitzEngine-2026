@@ -2,13 +2,16 @@
 #include "MainState.h"
 #include "GameState.h"
 
+using namespace BlitzEngine;
+
 int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int)
 {
-    BlitzEngine::AppConfig config;
-    config.appName = L"Hello App State";
-    auto& app = BlitzEngine::MainApp();
-    app.AddState<MainState>("MainState");
-    app.AddState<GameState>("GameState");
-    app.Run(config);
-    return 0;
+	AppConfig settings;
+	settings.appName = L"Blitz 02 - Hello App State (Space = switch state)";
+
+	App& engine = MainApp();
+	engine.AddState<MainState>("MainState");	// the first state added is the one that starts
+	engine.AddState<GameState>("GameState");
+	engine.Run(settings);
+	return 0;
 }

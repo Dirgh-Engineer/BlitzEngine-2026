@@ -2,23 +2,27 @@
 #include "WindowMessageHandler.h"
 #include "DebugUtil.h"
 
-using namespace BlitzEngine;
 using namespace BlitzEngine::Core;
 
-void WindowMessageHandler::Hook(HWND window, Callback cb)
+void WindowMessageHandler::Hook(HWND window, WNDPROC callback)
 {
-    mWindow = window;
-    mPreviousCallback = (Callback)GetWindowLongPtrW(window, GWLP_WNDPROC);
-    SetWindowLongPtrW(window, GWLP_WNDPROC, (LONG_PTR)cb);
+	mWindow = window;
+	mPrevious = reinterpret_cast<WNDPROC>(GetWindowLongPtrW(window, GWLP_WNDPROC));
+	SetWindowLongPtrW(window, GWLP_WNDPROC, reinterpret_cast<LONG_PTR>(callback));
 }
+
 void WindowMessageHandler::Unhook()
 {
-    if (IsWindow(mWindow))
-        SetWindowLongPtrW(mWindow, GWLP_WNDPROC, (LONG_PTR)mPreviousCallback);
-    mWindow = nullptr;
+	if (mWindow != nullptr)
+	{
+		SetWindowLongPtrW(mWindow, GWLP_WNDPROC, reinterpret_cast<LONG_PTR>(mPrevious));
+	}
+	mWindow = nullptr;
+	mPrevious = nullptr;
 }
-LRESULT WindowMessageHandler::ForwardMessage(HWND window, UINT msg, WPARAM mParam, LPARAM lParam)
+
+LRESULT WindowMessageHandler::Forward(HWND window, UINT message, WPARAM wParam, LPARAM lParam) const
 {
-    ASSERT(mPreviousCallback != nullptr, "WindowMessageHandler: no callback is hooked!");
-    return CallWindowProcW((WNDPROC)mPreviousCallback, window, msg, mParam, lParam);
+	ASSERT(mPrevious != nullptr, "WindowMessageHandler: nothing is hooked");
+	return CallWindowProcW(mPrevious, window, message, wParam, lParam);
 }

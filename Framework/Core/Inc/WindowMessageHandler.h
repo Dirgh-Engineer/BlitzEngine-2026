@@ -1,18 +1,22 @@
 #pragma once
 
+#include "Common.h"
+
 namespace BlitzEngine::Core
 {
-    class WindowMessageHandler
-    {
-    public:
-        using Callback = LRESULT(CALLBACK*)(HWND, UINT, WPARAM, LPARAM);
+	// Lets several systems listen to one window. Each system hooks in with its own
+	// callback and forwards every message to whatever was installed before it.
+	// Unhook in the reverse order of hooking.
+	class WindowMessageHandler
+	{
+	public:
+		void Hook(HWND window, WNDPROC callback);
+		void Unhook();
 
-        void Hook(HWND window, Callback cb);
-        void Unhook();
+		LRESULT Forward(HWND window, UINT message, WPARAM wParam, LPARAM lParam) const;
 
-        LRESULT ForwardMessage(HWND window, UINT msg, WPARAM wParam, LPARAM lParam);
-    private:
-        HWND mWindow = nullptr;
-        Callback mPreviousCallback = nullptr;
-    };
+	private:
+		HWND mWindow = nullptr;
+		WNDPROC mPrevious = nullptr;
+	};
 }

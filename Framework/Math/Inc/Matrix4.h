@@ -1,117 +1,198 @@
 #pragma once
 
-// Adapted from XMath.h by Peter Chan.
 #include "Vector3.h"
-#include <cmath>
+#include "Quaternion.h"
 
 namespace BlitzEngine::Math
 {
-struct Matrix4
-{
-	float _11, _12, _13, _14;
-	float _21, _22, _23, _24;
-	float _31, _32, _33, _34;
-	float _41, _42, _43, _44;
-
-	Matrix4()
-		: _11(1.0f), _12(0.0f), _13(0.0f), _14(0.0f)
-		, _21(0.0f), _22(1.0f), _23(0.0f), _24(0.0f)
-		, _31(0.0f), _32(0.0f), _33(1.0f), _34(0.0f)
-		, _41(0.0f), _42(0.0f), _43(0.0f), _44(1.0f)
-	{}
-
-	Matrix4(
-		float _11, float _12, float _13, float _14,
-		float _21, float _22, float _23, float _24,
-		float _31, float _32, float _33, float _34,
-		float _41, float _42, float _43, float _44)
-		: _11(_11), _12(_12), _13(_13), _14(_14)
-		, _21(_21), _22(_22), _23(_23), _24(_24)
-		, _31(_31), _32(_32), _33(_33), _34(_34)
-		, _41(_41), _42(_42), _43(_43), _44(_44)
-	{}
-
-	static Matrix4 Zero()									{ return Matrix4(); }
-	static Matrix4 Identity()								{ return Matrix4(1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f ); }
-	static Matrix4 Translation(float x, float y, float z)	{ return Matrix4(1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, x, y, z, 1.0f ); }
-	static Matrix4 Translation(const Vector3& v)			{ return Matrix4(1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, v.x, v.y, v.z, 1.0f); }
-	static Matrix4 RotationX(float rad)						{ return Matrix4(1.0f, 0.0f, 0.0f, 0.0f, 0.0f, cosf(rad), sinf(rad), 0.0f, 0.0f, -sinf(rad), cosf(rad), 0.0f, 0.0f, 0.0f, 0.0f, 1.0f); }
-	static Matrix4 RotationY(float rad)						{ return Matrix4(cosf(rad), 0.0f, -sinf(rad), 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, sinf(rad), 0.0f, cosf(rad), 0.0f, 0.0f, 0.0f, 0.0f, 1.0f); }
-	static Matrix4 RotationZ(float rad)						{ return Matrix4(cosf(rad), sinf(rad), 0.0f, 0.0f, -sinf(rad), cosf(rad), 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f); }
-	static Matrix4 Scaling(float s)							{ return Matrix4(s, 0.0f, 0.0f, 0.0f, 0.0f, s, 0.0f, 0.0f, 0.0f, 0.0f, s, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f); }
-	static Matrix4 Scaling(float sx, float sy, float sz)	{ return Matrix4(sx, 0.0f, 0.0f, 0.0f, 0.0f, sy, 0.0f, 0.0f, 0.0f, 0.0f, sz, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f); }
-	static Matrix4 Scaling(const Vector3& s)				{ return Matrix4(s.x, 0.0f, 0.0f, 0.0f, 0.0f, s.y, 0.0f, 0.0f, 0.0f, 0.0f, s.z, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f); }
-
-	Matrix4 operator-() const
+	// Row-major, row-vector convention (v * M), left-handed. Translation lives in row 4.
+	struct Matrix4
 	{
-		return Matrix4(
-			-_11, -_12, -_13, -_14,
-			-_21, -_22, -_23, -_24,
-			-_31, -_32, -_33, -_34,
-			-_41, -_42, -_43, -_44);
-	}
-	Matrix4 operator+(const Matrix4& rhs) const
-	{
-		return Matrix4(
-			_11 + rhs._11, _12 + rhs._12, _13 + rhs._13, _14 + rhs._14,
-			_21 + rhs._21, _22 + rhs._22, _23 + rhs._23, _24 + rhs._24,
-			_31 + rhs._31, _32 + rhs._32, _33 + rhs._33, _34 + rhs._34,
-			_41 + rhs._41, _42 + rhs._42, _43 + rhs._43, _44 + rhs._44);
-	}
-	Matrix4 operator-(const Matrix4& rhs) const
-	{
-		return Matrix4(
-			_11 - rhs._11, _12 - rhs._12, _13 - rhs._13, _14 - rhs._14,
-			_21 - rhs._21, _22 - rhs._22, _23 - rhs._23, _24 - rhs._24,
-			_31 - rhs._31, _32 - rhs._32, _33 - rhs._33, _34 - rhs._34,
-			_41 - rhs._41, _42 - rhs._42, _43 - rhs._43, _44 - rhs._44);
-	}
-	Matrix4 operator*(const Matrix4& rhs) const
-	{
-		return Matrix4(
-			(_11 * rhs._11) + (_12 * rhs._21) + (_13 * rhs._31) + (_14 * rhs._41),
-			(_11 * rhs._12) + (_12 * rhs._22) + (_13 * rhs._32) + (_14 * rhs._42),
-			(_11 * rhs._13) + (_12 * rhs._23) + (_13 * rhs._33) + (_14 * rhs._43),
-			(_11 * rhs._14) + (_12 * rhs._24) + (_13 * rhs._34) + (_14 * rhs._44),
+		union
+		{
+			struct
+			{
+				float _11, _12, _13, _14;
+				float _21, _22, _23, _24;
+				float _31, _32, _33, _34;
+				float _41, _42, _43, _44;
+			};
+			std::array<float, 16> v;
+		};
 
-			(_21 * rhs._11) + (_22 * rhs._21) + (_23 * rhs._31) + (_24 * rhs._41),
-			(_21 * rhs._12) + (_22 * rhs._22) + (_23 * rhs._32) + (_24 * rhs._42),
-			(_21 * rhs._13) + (_22 * rhs._23) + (_23 * rhs._33) + (_24 * rhs._43),
-			(_21 * rhs._14) + (_22 * rhs._24) + (_23 * rhs._34) + (_24 * rhs._44),
+		constexpr Matrix4() noexcept
+			: Matrix4(
+				1.0f, 0.0f, 0.0f, 0.0f,
+				0.0f, 1.0f, 0.0f, 0.0f,
+				0.0f, 0.0f, 1.0f, 0.0f,
+				0.0f, 0.0f, 0.0f, 1.0f)
+		{
+		}
 
-			(_31 * rhs._11) + (_32 * rhs._21) + (_33 * rhs._31) + (_34 * rhs._41),
-			(_31 * rhs._12) + (_32 * rhs._22) + (_33 * rhs._32) + (_34 * rhs._42),
-			(_31 * rhs._13) + (_32 * rhs._23) + (_33 * rhs._33) + (_34 * rhs._43),
-			(_31 * rhs._14) + (_32 * rhs._24) + (_33 * rhs._34) + (_34 * rhs._44),
+		constexpr Matrix4(
+			float _11, float _12, float _13, float _14,
+			float _21, float _22, float _23, float _24,
+			float _31, float _32, float _33, float _34,
+			float _41, float _42, float _43, float _44) noexcept
+			: _11(_11), _12(_12), _13(_13), _14(_14)
+			, _21(_21), _22(_22), _23(_23), _24(_24)
+			, _31(_31), _32(_32), _33(_33), _34(_34)
+			, _41(_41), _42(_42), _43(_43), _44(_44)
+		{
+		}
 
-			(_41 * rhs._11) + (_42 * rhs._21) + (_43 * rhs._31) + (_44 * rhs._41),
-			(_41 * rhs._12) + (_42 * rhs._22) + (_43 * rhs._32) + (_44 * rhs._42),
-			(_41 * rhs._13) + (_42 * rhs._23) + (_43 * rhs._33) + (_44 * rhs._43),
-			(_41 * rhs._14) + (_42 * rhs._24) + (_43 * rhs._34) + (_44 * rhs._44));
-	}
-	Matrix4 operator*(float s) const
-	{
-		return Matrix4(
-			_11 * s, _12 * s, _13 * s, _14 * s,
-			_21 * s, _22 * s, _23 * s, _24 * s,
-			_31 * s, _32 * s, _33 * s, _34 * s,
-			_41 * s, _42 * s, _43 * s, _44 * s);
-	}
-	Matrix4 operator/(float s) const
-	{
-		return Matrix4(
-			_11 / s, _12 / s, _13 / s, _14 / s,
-			_21 / s, _22 / s, _23 / s, _24 / s,
-			_31 / s, _32 / s, _33 / s, _34 / s,
-			_41 / s, _42 / s, _43 / s, _44 / s);
-	}
-	Matrix4 operator+=(const Matrix4& rhs)
-	{
-		_11 += rhs._11; _12 += rhs._12; _13 += rhs._13; _14 += rhs._14;
-		_21 += rhs._21; _22 += rhs._22; _23 += rhs._23; _24 += rhs._24;
-		_31 += rhs._31; _32 += rhs._32; _33 += rhs._33; _34 += rhs._34;
-		_41 += rhs._41; _42 += rhs._42; _43 += rhs._43; _44 += rhs._44;
-		return *this;
-	}
-};
+		const static Matrix4 Zero;
+		const static Matrix4 Identity;
+
+		static Matrix4 Translation(float x, float y, float z)
+		{
+			return Matrix4(
+				1.0f, 0.0f, 0.0f, 0.0f,
+				0.0f, 1.0f, 0.0f, 0.0f,
+				0.0f, 0.0f, 1.0f, 0.0f,
+				x, y, z, 1.0f);
+		}
+
+		static Matrix4 Translation(const Vector3& t)
+		{
+			return Translation(t.x, t.y, t.z);
+		}
+
+		static Matrix4 RotationAxis(const Vector3& axis, float rad);
+
+		static Matrix4 RotationX(float rad)
+		{
+			const float c = std::cos(rad);
+			const float s = std::sin(rad);
+			return Matrix4(
+				1.0f, 0.0f, 0.0f, 0.0f,
+				0.0f, c, s, 0.0f,
+				0.0f, -s, c, 0.0f,
+				0.0f, 0.0f, 0.0f, 1.0f);
+		}
+
+		static Matrix4 RotationY(float rad)
+		{
+			const float c = std::cos(rad);
+			const float s = std::sin(rad);
+			return Matrix4(
+				c, 0.0f, -s, 0.0f,
+				0.0f, 1.0f, 0.0f, 0.0f,
+				s, 0.0f, c, 0.0f,
+				0.0f, 0.0f, 0.0f, 1.0f);
+		}
+
+		static Matrix4 RotationZ(float rad)
+		{
+			const float c = std::cos(rad);
+			const float s = std::sin(rad);
+			return Matrix4(
+				c, s, 0.0f, 0.0f,
+				-s, c, 0.0f, 0.0f,
+				0.0f, 0.0f, 1.0f, 0.0f,
+				0.0f, 0.0f, 0.0f, 1.0f);
+		}
+
+		static Matrix4 MatrixRotationQuaternion(const Quaternion& q)
+		{
+			const float xx = q.x * q.x, yy = q.y * q.y, zz = q.z * q.z;
+			const float xy = q.x * q.y, xz = q.x * q.z, yz = q.y * q.z;
+			const float wx = q.w * q.x, wy = q.w * q.y, wz = q.w * q.z;
+			return Matrix4(
+				1.0f - 2.0f * (yy + zz), 2.0f * (xy + wz), 2.0f * (xz - wy), 0.0f,
+				2.0f * (xy - wz), 1.0f - 2.0f * (xx + zz), 2.0f * (yz + wx), 0.0f,
+				2.0f * (xz + wy), 2.0f * (yz - wx), 1.0f - 2.0f * (xx + yy), 0.0f,
+				0.0f, 0.0f, 0.0f, 1.0f);
+		}
+
+		static Matrix4 Scaling(float s)
+		{
+			return Scaling(s, s, s);
+		}
+
+		static Matrix4 Scaling(float sx, float sy, float sz)
+		{
+			return Matrix4(
+				sx, 0.0f, 0.0f, 0.0f,
+				0.0f, sy, 0.0f, 0.0f,
+				0.0f, 0.0f, sz, 0.0f,
+				0.0f, 0.0f, 0.0f, 1.0f);
+		}
+
+		static Matrix4 Scaling(const Vector3& s)
+		{
+			return Scaling(s.x, s.y, s.z);
+		}
+
+		constexpr Matrix4 operator-() const
+		{
+			return Matrix4(
+				-_11, -_12, -_13, -_14,
+				-_21, -_22, -_23, -_24,
+				-_31, -_32, -_33, -_34,
+				-_41, -_42, -_43, -_44);
+		}
+
+		constexpr Matrix4 operator+(const Matrix4& r) const
+		{
+			return Matrix4(
+				_11 + r._11, _12 + r._12, _13 + r._13, _14 + r._14,
+				_21 + r._21, _22 + r._22, _23 + r._23, _24 + r._24,
+				_31 + r._31, _32 + r._32, _33 + r._33, _34 + r._34,
+				_41 + r._41, _42 + r._42, _43 + r._43, _44 + r._44);
+		}
+
+		constexpr Matrix4 operator-(const Matrix4& r) const
+		{
+			return Matrix4(
+				_11 - r._11, _12 - r._12, _13 - r._13, _14 - r._14,
+				_21 - r._21, _22 - r._22, _23 - r._23, _24 - r._24,
+				_31 - r._31, _32 - r._32, _33 - r._33, _34 - r._34,
+				_41 - r._41, _42 - r._42, _43 - r._43, _44 - r._44);
+		}
+
+		constexpr Matrix4 operator*(const Matrix4& r) const
+		{
+			return Matrix4(
+				_11 * r._11 + _12 * r._21 + _13 * r._31 + _14 * r._41,
+				_11 * r._12 + _12 * r._22 + _13 * r._32 + _14 * r._42,
+				_11 * r._13 + _12 * r._23 + _13 * r._33 + _14 * r._43,
+				_11 * r._14 + _12 * r._24 + _13 * r._34 + _14 * r._44,
+
+				_21 * r._11 + _22 * r._21 + _23 * r._31 + _24 * r._41,
+				_21 * r._12 + _22 * r._22 + _23 * r._32 + _24 * r._42,
+				_21 * r._13 + _22 * r._23 + _23 * r._33 + _24 * r._43,
+				_21 * r._14 + _22 * r._24 + _23 * r._34 + _24 * r._44,
+
+				_31 * r._11 + _32 * r._21 + _33 * r._31 + _34 * r._41,
+				_31 * r._12 + _32 * r._22 + _33 * r._32 + _34 * r._42,
+				_31 * r._13 + _32 * r._23 + _33 * r._33 + _34 * r._43,
+				_31 * r._14 + _32 * r._24 + _33 * r._34 + _34 * r._44,
+
+				_41 * r._11 + _42 * r._21 + _43 * r._31 + _44 * r._41,
+				_41 * r._12 + _42 * r._22 + _43 * r._32 + _44 * r._42,
+				_41 * r._13 + _42 * r._23 + _43 * r._33 + _44 * r._43,
+				_41 * r._14 + _42 * r._24 + _43 * r._34 + _44 * r._44);
+		}
+
+		constexpr Matrix4 operator*(float s) const
+		{
+			return Matrix4(
+				_11 * s, _12 * s, _13 * s, _14 * s,
+				_21 * s, _22 * s, _23 * s, _24 * s,
+				_31 * s, _32 * s, _33 * s, _34 * s,
+				_41 * s, _42 * s, _43 * s, _44 * s);
+		}
+
+		constexpr Matrix4 operator/(float s) const
+		{
+			return *this * (1.0f / s);
+		}
+
+		constexpr Matrix4& operator+=(const Matrix4& r)
+		{
+			*this = *this + r;
+			return *this;
+		}
+	};
 }

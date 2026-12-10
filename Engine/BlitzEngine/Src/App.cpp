@@ -1,90 +1,121 @@
 #include "Precompiled.h"
 #include "App.h"
-#include <utility>
 
 using namespace BlitzEngine;
 using namespace BlitzEngine::Core;
 using namespace BlitzEngine::Graphics;
-
 using namespace BlitzEngine::Input;
 
 void App::Run(const AppConfig& config)
 {
-    LOG("App Started");
+	LOG("App: starting");
 
-    Window window;
-    window.Initialize(GetModuleHandle(nullptr), config.appName, config.winWidth, config.winHeight);
-    AppState fallbackState;
-    AppState* active = nullptr;
+	const HRESULT comResult = CoInitializeEx(nullptr, COINIT_MULTITHREADED);	// needed to decode textures
 
-    try
-    {
-        if (window.IsActive())
-        {
-            const auto handle = window.GetWindowHandle();
-            GraphicsSystem::StaticInitialize(handle, false);
-            InputSystem::StaticInitialize(handle);
+	Window window;
+	window.Initialize(GetModuleHandleW(nullptr), config.appName, config.winWidth, config.winHeight);
 
-            auto* graphics = GraphicsSystem::Get();
-            auto* input = InputSystem::Get();
-            auto* initial = mCurrentState ? mCurrentState : &fallbackState;
-            mIsRunning = true;
-            initial->Initialize();
-            active = initial;
-            TimeUtil::GetDeltaTime();
+	const HWND handle = window.GetWindowHandle();
+	GraphicsSystem::StaticInitialize(handle, false);
+	InputSystem::StaticInitialize(handle);
+	DebugUI::StaticInitialize(handle, false, false);
+	DebugUI::SetTheme(DebugUI::Theme::Dark);
+	TextureManager::StaticInitialize(L"../../Assets/Textures/");
+	SimpleDraw::StaticInitialize(10000);
 
-            while (mIsRunning)
-            {
-                window.ProcessMessage();
-                input->Update();
-                if (!window.IsActive() || input->IsKeyPressed(KeyCode::ESCAPE))
-                    break;
+	GraphicsSystem* graphics = GraphicsSystem::Get();
+	InputSystem* input = InputSystem::Get();
 
-                if (mNextState)
-                {
-                    auto* next = std::exchange(mNextState, nullptr);
-                    std::exchange(active, nullptr)->Terminate();
-                    mCurrentState = next;
-                    next->Initialize();
-                    active = next;
-                }
+	if (mCurrentState != nullptr)
+	{
+		mCurrentState->Initialize();
+	}
+	TimeUtil::GetDeltaTime();	// restart the clock so loading time is not the first frame
 
-                active->Update(TimeUtil::GetDeltaTime());
-                if (!mIsRunning)
-                    break;
+	mIsRunning = true;
+	while (mIsRunning)
+	{
+		window.ProcessMessage();
+		if (!window.IsActive())
+		{
+			break;
+		}
 
-                graphics->BeginRender();
-                active->Render();
-                active->DebugUI();
-                graphics->EndRender();
-            }
-        }
-        if (active)
-            std::exchange(active, nullptr)->Terminate();
-    }
-    catch (const std::exception& error)
-    {
-        if (active)
-            active->Terminate();
-        MessageBoxA(window.IsActive() ? window.GetWindowHandle() : nullptr,
-            error.what(), "BlitzEngine", MB_OK | MB_ICONERROR);
-    }
+		input->Update();
+		if (input->IsKeyPressed(KeyCode::ESCAPE))
+		{
+			break;
+		}
 
-    mIsRunning = false;
-    mNextState = nullptr;
-    InputSystem::StaticTerminate();
-    GraphicsSystem::StaticTerminate();
-    window.Terminate();
-    LOG("App Is Terminating");
+		if (mNextState != nullptr)
+		{
+			if (mCurrentState != nullptr)
+			{
+				mCurrentState->Terminate();
+			}
+			mCurrentState = mNextState;
+			mNextState = nullptr;
+			mCurrentState->Initialize();
+		}
+
+		const float deltaTime = TimeUtil::GetDeltaTime();
+#if defined(_DEBUG)
+		if (deltaTime > 0.5f)
+		{
+			continue;	// sat on a breakpoint: skip the frame instead of simulating a huge step
+		}
+#endif
+		if (mCurrentState != nullptr)
+		{
+			mCurrentState->Update(deltaTime);
+		}
+
+		graphics->BeginRender();
+		if (mCurrentState != nullptr)
+		{
+			mCurrentState->Render();
+		}
+
+		DebugUI::BeginRender();
+		if (mCurrentState != nullptr)
+		{
+			mCurrentState->DebugUI();
+		}
+		DebugUI::EndRender();
+		graphics->EndRender();
+	}
+	mIsRunning = false;
+
+	LOG("App: shutting down");
+	if (mCurrentState != nullptr)
+	{
+		mCurrentState->Terminate();
+	}
+
+	SimpleDraw::StaticTerminate();
+	TextureManager::StaticTerminate();
+	DebugUI::StaticTerminate();
+	InputSystem::StaticTerminate();
+	GraphicsSystem::StaticTerminate();
+	window.Terminate();
+
+	if (SUCCEEDED(comResult))
+	{
+		CoUninitialize();
+	}
 }
 
 void App::Quit()
 {
-    mIsRunning = false;
+	mIsRunning = false;
 }
-void App::ChangeState(const std::string& stateName)
+
+void App::ChangeState(const std::string& name)
 {
-    auto iter = mAppStates.find(stateName);
-    if (iter != mAppStates.end())
-        mNextState = iter->second.get();
+	auto iter = mAppStates.find(name);
+	ASSERT(iter != mAppStates.end(), "App: there is no state called %s", name.c_str());
+	if (iter != mAppStates.end())
+	{
+		mNextState = iter->second.get();
+	}
 }

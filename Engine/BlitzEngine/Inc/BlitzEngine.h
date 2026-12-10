@@ -1,8 +1,12 @@
 #pragma once
+
 #include "Common.h"
+#include "AppState.h"
 #include "App.h"
+#include "FlyCamera.h"
 
 namespace BlitzEngine
 {
-    App& MainApp();
+	// the application every program in the solution runs through
+	App& MainApp();
 }

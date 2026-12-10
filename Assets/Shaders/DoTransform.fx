@@ -1,25 +1,31 @@
+// 3D shader: world * view * projection arrives in a constant buffer, vertex colors pass through.
+
 cbuffer TransformBuffer : register(b0)
 {
-    float4x4 worldViewProjection;
+    row_major float4x4 wvp;
 };
-struct VS_INPUT
+
+struct VSInput
 {
     float3 position : POSITION;
-    float4 color : COLOR;
+    float4 color    : COLOR;
 };
-struct VS_OUTPUT
+
+struct VSOutput
 {
-    float4 position : SV_POSITION;
-    float4 color : COLOR;
+    float4 position : SV_Position;
+    float4 color    : COLOR;
 };
-VS_OUTPUT VS(VS_INPUT input)
+
+VSOutput VS(VSInput input)
 {
-    VS_OUTPUT output;
-    output.position = mul(float4(input.position, 1.0f), worldViewProjection);
+    VSOutput output;
+    output.position = mul(float4(input.position, 1.0f), wvp);
     output.color = input.color;
     return output;
 }
-float4 PS(VS_OUTPUT input) : SV_Target
+
+float4 PS(VSOutput input) : SV_Target
 {
     return input.color;
 }

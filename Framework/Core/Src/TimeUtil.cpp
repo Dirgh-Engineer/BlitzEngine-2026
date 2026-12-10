@@ -1,23 +1,20 @@
 #include "Precompiled.h"
 #include "TimeUtil.h"
+#include "Common.h"
 
-using namespace BlitzEngine;
-using namespace BlitzEngine::Core;
+using Clock = std::chrono::steady_clock;
 
-float TimeUtil::GetTime()
+float BlitzEngine::Core::TimeUtil::GetTime()
 {
-    static const auto startTime = std::chrono::high_resolution_clock::now();
-    const auto currentTime = std::chrono::high_resolution_clock::now();
-    const auto milliseconds = std::chrono::duration_cast<std::chrono::milliseconds>(currentTime - startTime).count();
-    return milliseconds / 1000.0f;
+	static const Clock::time_point start = Clock::now();
+	return std::chrono::duration<float>(Clock::now() - start).count();
 }
 
-float TimeUtil::GetDeltaTime()
+float BlitzEngine::Core::TimeUtil::GetDeltaTime()
 {
-    using Clock = std::chrono::steady_clock;
-    static auto lastCallTime = Clock::now();
-    const auto currentTime = Clock::now();
-    const auto delta = std::chrono::duration<float>(currentTime - lastCallTime);
-    lastCallTime = currentTime;
-    return delta.count();
+	static Clock::time_point last = Clock::now();
+	const Clock::time_point now = Clock::now();
+	const float delta = std::chrono::duration<float>(now - last).count();
+	last = now;
+	return delta;
 }

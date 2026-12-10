@@ -1,28 +1,22 @@
 #pragma once
 
-// all external stuff
-#define WIN32_LEAN_AND_MEAN // eliminates all unnecessary windows apis for a smaller build
-#define NOMINMAX // removes min/max keywords so we can create those functions
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
 
-// win 32 headers
-#include <objbase.h>
 #include <Windows.h>
+#include <objbase.h>
 
-// std headers
 #include <algorithm>
 #include <array>
-#include <atomic>
 #include <chrono>
-#include <cstdio>
-#include <cstdlib>
+#include <cmath>
+#include <cstdarg>
 #include <cstdint>
+#include <cstdio>
 #include <filesystem>
-#include <functional>
-#include <list>
 #include <map>
 #include <memory>
-#include <optional>
 #include <string>
 #include <unordered_map>
-#include <variant>
+#include <utility>
 #include <vector>

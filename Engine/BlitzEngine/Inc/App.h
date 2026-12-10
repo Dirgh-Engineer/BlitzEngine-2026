@@ -1,49 +1,48 @@
 #pragma once
+
 #include "Common.h"
 #include "AppState.h"
-#include <type_traits>
 
 namespace BlitzEngine
 {
-    struct AppConfig
-    {
-        std::wstring appName = L"AppName";
-        uint32_t winWidth = 1200;
-        uint32_t winHeight = 720;
-    };
+	struct AppConfig
+	{
+		std::wstring appName = L"BlitzEngine";
+		uint32_t winWidth = 1200;
+		uint32_t winHeight = 720;
+	};
 
-    class App final
-    {
-    public:
-        void Run(const AppConfig& config);
-        void Quit();
+	class App final
+	{
+	public:
+		// the first state added becomes the starting state
+		template <class StateType>
+		void AddState(const std::string& name)
+		{
+			static_assert(std::is_base_of_v<AppState, StateType>, "App: states must derive from AppState");
 
-        template<class StateType>
-        void AddState(const std::string& stateName)
-        {
-            static_assert(std::is_base_of_v<AppState, StateType>,
-                "App: AddState must be of type AppState");
+			auto [iter, inserted] = mAppStates.try_emplace(name);
+			if (inserted)
+			{
+				iter->second = std::make_unique<StateType>();
+				if (mCurrentState == nullptr)
+				{
+					mCurrentState = iter->second.get();
+				}
+			}
+		}
 
-            if (mAppStates.find(stateName) == mAppStates.end())
-            {
-                auto state = std::make_unique<StateType>();
-                auto iter = mAppStates.emplace(stateName, std::move(state)).first;
-                if (!mCurrentState)
-                {
-                    LOG("App: Current state %s", stateName.c_str());
-                    mCurrentState = iter->second.get();
-                }
-            }
-        }
+		// takes effect at the start of the next frame
+		void ChangeState(const std::string& name);
 
-        void ChangeState(const std::string& stateName);
+		void Run(const AppConfig& config);
+		void Quit();
 
-    private:
-        using AppStateMap = std::map<std::string, std::unique_ptr<AppState>>;
-        AppStateMap mAppStates;
-        AppState* mCurrentState = nullptr;
-        AppState* mNextState = nullptr;
-
-        bool mIsRunning = false;
-    };
+	private:
+		using AppStateMap = std::map<std::string, std::unique_ptr<AppState>>;
+		AppStateMap mAppStates;
+		AppState* mCurrentState = nullptr;
+		AppState* mNextState = nullptr;
+		bool mIsRunning = false;
+	};
 }

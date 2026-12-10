@@ -1,65 +1,47 @@
-
-# BlitzEngine - C++ / Visual Studio 2022
-
 # Prerequisites
 *.d
 
-# Compiled object files
+# Compiled Object files
 *.slo
 *.lo
 *.o
 *.obj
 
-# Precompiled headers
+# Precompiled Headers
 *.gch
 *.pch
 
-# Linker and debugger files
+# Linker files
 *.ilk
-*.pdb
-*.idb
-*.ipch
-*.dwo
 
-# Compiled libraries
+# Debugger Files
+*.pdb
+
+# Compiled Dynamic libraries
 *.so
-*.so.*
 *.dylib
 *.dll
-*.lib
-*.a
-*.la
+*.so.*
+
+# Fortran module files
+*.mod
+*.smod
+
+# Compiled Static libraries
 *.lai
+*.la
+*.a
+*.lib
 
 # Executables
 *.exe
 *.out
 *.app
 
-# Generated build directories
-[Bb]uild/
+# Build directories
+build/
+Build/
 build-*/
-[Dd]ebug/
-[Rr]elease/
-x64/
-x86/
-[Bb]in/
-[Oo]bj/
-
-# Visual Studio caches and settings
-.vs/
-*.suo
-*.user
-*.userosscache
-*.sln.docstates
-*.VC.db
-*.VC.opendb
-*.sdf
-*.opensdf
-*.tlog
-*.lastbuildstate
-*.recipe
-ipch/
 
 # CMake generated files
 CMakeFiles/
@@ -74,23 +56,20 @@ compile_commands.json
 *.log
 *.bak
 *.swp
-*.temp
-*.cache
 
-# Package manager generated files
+# vcpkg
 vcpkg_installed/
 
-# Test outputs and caches
+# debug information files
+*.dwo
+
+# test output & cache
 Testing/
 .cache/
-
-# Keep source code and project configuration
-!*.cpp
-!*.c
-!*.h
-!*.hpp
-!*.sln
-!*.vcxproj
-!*.vcxproj.filters
-!*.props
-!*.targets
+/.vs
+*/.vs
+*/*/.vs
+/x64
+*/x64
+*/*/x64
+/External/DirectXTK/Bin

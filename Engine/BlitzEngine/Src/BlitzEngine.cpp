@@ -3,6 +3,6 @@
 
 BlitzEngine::App& BlitzEngine::MainApp()
 {
-    static App app;
-    return app;
+	static App sApp;
+	return sApp;
 }

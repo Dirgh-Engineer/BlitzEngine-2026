@@ -1,74 +1,96 @@
 #include "Precompiled.h"
-#include "../Inc/VertexShader.h"
-#include "../Inc/GraphicsSystem.h"
-#include "../Inc/VertexTypes.h"
-#include <vector>
-#include <stdexcept>
-#include <string>
-#include <Windows.h>
+#include "VertexShader.h"
+#include "GraphicsSystem.h"
 
+using namespace BlitzEngine;
 using namespace BlitzEngine::Graphics;
 
-VertexShader::~VertexShader() { Terminate(); }
-
-void VertexShader::Initialize(const std::filesystem::path& shaderPath, uint32_t format)
+namespace
 {
-    Terminate();
-    ID3DBlob* shaderBlob = nullptr;
-    ID3DBlob* errorBlob = nullptr;
-    UINT flags = D3DCOMPILE_ENABLE_STRICTNESS;
-#ifdef _DEBUG
-    flags |= D3DCOMPILE_DEBUG | D3DCOMPILE_SKIP_OPTIMIZATION;
+	// Compiles one entry point of an .fx file. Returns null (and logs the compiler output) on failure.
+	// The caller owns the returned blob.
+	ID3DBlob* CompileShaderFile(const std::filesystem::path& path, const char* entryPoint, const char* target)
+	{
+		UINT flags = D3DCOMPILE_ENABLE_STRICTNESS;
+#if defined(_DEBUG)
+		flags |= D3DCOMPILE_DEBUG | D3DCOMPILE_SKIP_OPTIMIZATION;
+#else
+		flags |= D3DCOMPILE_OPTIMIZATION_LEVEL3;
 #endif
-    const HRESULT compiled = D3DCompileFromFile(shaderPath.c_str(), nullptr,
-        D3D_COMPILE_STANDARD_FILE_INCLUDE, "VS", "vs_5_0", flags, 0, &shaderBlob, &errorBlob);
-    if (FAILED(compiled))
-    {
-        std::string message = "Failed to compile vertex shader";
-        if (errorBlob) message += ": " + std::string(static_cast<const char*>(errorBlob->GetBufferPointer()), errorBlob->GetBufferSize());
-        message += "\nShader: " + shaderPath.string();
-        MessageBoxA(nullptr, message.c_str(), "BlitzEngine shader compilation error", MB_OK | MB_ICONERROR);
-        SafeRelease(shaderBlob); SafeRelease(errorBlob);
-        throw std::runtime_error(message);
-    }
-    SafeRelease(errorBlob);
-    auto* device = GraphicsSystem::Get()->GetDevice();
-    HRESULT hr = device->CreateVertexShader(shaderBlob->GetBufferPointer(), shaderBlob->GetBufferSize(), nullptr, &mVertexShader);
-    if (FAILED(hr))
-    {
-        SafeRelease(shaderBlob);
-        throw std::runtime_error("Failed to create vertex shader");
-    }
-    if ((format & 0x01) == 0 || (format & ~0x07u) != 0)
-    {
-        SafeRelease(shaderBlob);
-        Terminate();
-        throw std::invalid_argument("Unsupported vertex format");
-    }
-    std::vector<D3D11_INPUT_ELEMENT_DESC> layout;
-    layout.push_back({ "POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, 0, D3D11_INPUT_PER_VERTEX_DATA, 0 });
-    if (format & 0x02)
-        layout.push_back({ "COLOR", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, D3D11_APPEND_ALIGNED_ELEMENT, D3D11_INPUT_PER_VERTEX_DATA, 0 });
-    if (format & 0x04)
-        layout.push_back({ "TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT, 0, D3D11_APPEND_ALIGNED_ELEMENT, D3D11_INPUT_PER_VERTEX_DATA, 0 });
-    hr = device->CreateInputLayout(layout.data(), static_cast<UINT>(layout.size()), shaderBlob->GetBufferPointer(), shaderBlob->GetBufferSize(), &mInputLayout);
-    SafeRelease(shaderBlob);
-    if (FAILED(hr))
-    {
-        Terminate();
-        throw std::runtime_error("Failed to create vertex input layout");
-    }
+
+		ID3DBlob* code = nullptr;
+		ID3DBlob* errors = nullptr;
+		const HRESULT hr = D3DCompileFromFile(
+			path.c_str(), nullptr, D3D_COMPILE_STANDARD_FILE_INCLUDE,
+			entryPoint, target, flags, 0, &code, &errors);
+
+		if (errors != nullptr)
+		{
+			LOG("%s", static_cast<const char*>(errors->GetBufferPointer()));
+			errors->Release();
+		}
+		if (FAILED(hr))
+		{
+			LOG("Shader: could not compile %s (%s)", path.string().c_str(), entryPoint);
+			ASSERT(false, "Shader: compile failed, check the working directory and the .fx file");
+			if (code != nullptr)
+			{
+				code->Release();
+			}
+			return nullptr;
+		}
+		return code;
+	}
+
+	std::vector<D3D11_INPUT_ELEMENT_DESC> BuildInputLayout(uint32_t format)
+	{
+		std::vector<D3D11_INPUT_ELEMENT_DESC> layout;
+		const auto add = [&layout](const char* semantic, DXGI_FORMAT type)
+		{
+			layout.push_back({ semantic, 0, type, 0, D3D11_APPEND_ALIGNED_ELEMENT, D3D11_INPUT_PER_VERTEX_DATA, 0 });
+		};
+		if (format & VE_Position) add("POSITION", DXGI_FORMAT_R32G32B32_FLOAT);
+		if (format & VE_Normal) add("NORMAL", DXGI_FORMAT_R32G32B32_FLOAT);
+		if (format & VE_Tangent) add("TANGENT", DXGI_FORMAT_R32G32B32_FLOAT);
+		if (format & VE_Color) add("COLOR", DXGI_FORMAT_R32G32B32A32_FLOAT);
+		if (format & VE_TexCoord) add("TEXCOORD", DXGI_FORMAT_R32G32_FLOAT);
+		if (format & VE_BlendIndex) add("BLENDINDICES", DXGI_FORMAT_R32G32B32A32_SINT);
+		if (format & VE_BlendWeight) add("BLENDWEIGHT", DXGI_FORMAT_R32G32B32A32_FLOAT);
+		return layout;
+	}
+}
+
+void VertexShader::Initialize(const std::filesystem::path& shaderPath, uint32_t vertexFormat)
+{
+	ID3DBlob* code = CompileShaderFile(shaderPath, "VS", "vs_5_0");
+	if (code == nullptr)
+	{
+		return;
+	}
+
+	ID3D11Device* device = GraphicsSystem::Get()->GetDevice();
+
+	HRESULT hr = device->CreateVertexShader(code->GetBufferPointer(), code->GetBufferSize(), nullptr, &mShader);
+	ASSERT(SUCCEEDED(hr), "VertexShader: failed to create the shader");
+
+	const std::vector<D3D11_INPUT_ELEMENT_DESC> layout = BuildInputLayout(vertexFormat);
+	hr = device->CreateInputLayout(
+		layout.data(), static_cast<UINT>(layout.size()),
+		code->GetBufferPointer(), code->GetBufferSize(), &mInputLayout);
+	ASSERT(SUCCEEDED(hr), "VertexShader: the vertex format does not match the shader input");
+
+	code->Release();
 }
 
 void VertexShader::Terminate()
 {
-    SafeRelease(mInputLayout);
-    SafeRelease(mVertexShader);
+	SafeRelease(mInputLayout);
+	SafeRelease(mShader);
 }
 
 void VertexShader::Bind() const
 {
-    auto* context = GraphicsSystem::Get()->GetContext();
-    context->IASetInputLayout(mInputLayout);
-    context->VSSetShader(mVertexShader, nullptr, 0);
+	ID3D11DeviceContext* context = GraphicsSystem::Get()->GetContext();
+	context->VSSetShader(mShader, nullptr, 0);
+	context->IASetInputLayout(mInputLayout);
 }
