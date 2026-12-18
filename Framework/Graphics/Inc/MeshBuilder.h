@@ -29,5 +29,10 @@ namespace BlitzEngine::Graphics
 
 		// sphere whose faces point inward, for drawing a sky around the camera
 		static MeshPX CreateSkySpherePX(int slices, int rings, float radius);
+
+		// loads a Wavefront .obj file (v, vt and f lines; faces with more than 3 corners become fans).
+		// OBJ files are right-handed with counter-clockwise faces, so z is flipped and the winding
+		// reversed to end up with the same look and clockwise triangles; v is flipped to match Direct3D.
+		static MeshPX CreateOBJPX(const std::filesystem::path& filePath, float scale = 1.0f);
 	};
 }

@@ -1,6 +1,10 @@
 #include "Precompiled.h"
 #include "MeshBuilder.h"
 
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+
 using namespace BlitzEngine;
 using namespace BlitzEngine::Graphics;
 using Math::Vector2;
@@ -392,4 +396,98 @@ MeshPX MeshBuilder::CreateSpherePX(int slices, int rings, float radius)
 MeshPX MeshBuilder::CreateSkySpherePX(int slices, int rings, float radius)
 {
 	return ToMeshPX(BuildSphere(slices, rings, radius, true));
+}
+
+// -------------------------------------------------------------------- obj files
+
+namespace
+{
+	// "12", "12/5", "12//7" or "12/5/7" -> position and texture indices (0 when missing), 1-based like the file
+	void ParseCorner(const char* text, int& position, int& uv)
+	{
+		char* end = nullptr;
+		position = static_cast<int>(std::strtol(text, &end, 10));
+		uv = 0;
+		if (*end == '/' && *(end + 1) != '/')
+		{
+			uv = static_cast<int>(std::strtol(end + 1, nullptr, 10));
+		}
+	}
+}
+
+MeshPX MeshBuilder::CreateOBJPX(const std::filesystem::path& filePath, float scale)
+{
+	FILE* file = nullptr;
+	fopen_s(&file, filePath.u8string().c_str(), "r");
+	ASSERT(file != nullptr, "MeshBuilder: failed to open %s", filePath.u8string().c_str());
+
+	std::vector<Vector3> positions;
+	std::vector<Vector2> uvs;
+
+	MeshPX mesh;
+	std::map<uint64_t, uint32_t> lookup;	// (position, uv) pair -> index of the vertex made for it
+
+	auto vertexFor = [&](int position, int uv)
+	{
+		// negative indices count back from the end of what has been read so far
+		const int p = (position < 0) ? static_cast<int>(positions.size()) + position : position - 1;
+		const int t = (uv < 0) ? static_cast<int>(uvs.size()) + uv : uv - 1;
+		const uint64_t key = (static_cast<uint64_t>(p) << 32) | static_cast<uint32_t>(t + 1);
+
+		auto found = lookup.find(key);
+		if (found != lookup.end())
+		{
+			return found->second;
+		}
+
+		VertexPX vertex;
+		vertex.position = positions[p];
+		vertex.uvCoord = (t >= 0 && t < static_cast<int>(uvs.size())) ? uvs[t] : Vector2::Zero;
+		mesh.vertices.push_back(vertex);
+
+		const uint32_t index = static_cast<uint32_t>(mesh.vertices.size() - 1);
+		lookup[key] = index;
+		return index;
+	};
+
+	char line[512];
+	while (fgets(line, static_cast<int>(sizeof(line)), file) != nullptr)
+	{
+		if (line[0] == 'v' && line[1] == ' ')
+		{
+			float x = 0.0f, y = 0.0f, z = 0.0f;
+			sscanf_s(line + 2, "%f %f %f", &x, &y, &z);
+			positions.push_back(Vector3(x, y, -z) * scale);
+		}
+		else if (line[0] == 'v' && line[1] == 't')
+		{
+			float u = 0.0f, v = 0.0f;
+			sscanf_s(line + 2, "%f %f", &u, &v);
+			uvs.push_back(Vector2(u, 1.0f - v));
+		}
+		else if (line[0] == 'f' && line[1] == ' ')
+		{
+			uint32_t corners[32];
+			int count = 0;
+
+			char* context = nullptr;
+			for (char* token = strtok_s(line + 2, " \t\r\n", &context); token != nullptr && count < 32; token = strtok_s(nullptr, " \t\r\n", &context))
+			{
+				int position = 0, uv = 0;
+				ParseCorner(token, position, uv);
+				corners[count++] = vertexFor(position, uv);
+			}
+
+			// fan around the first corner, reversed so the triangles come out clockwise
+			for (int i = 1; i + 1 < count; ++i)
+			{
+				mesh.indices.push_back(corners[0]);
+				mesh.indices.push_back(corners[i + 1]);
+				mesh.indices.push_back(corners[i]);
+			}
+		}
+	}
+	fclose(file);
+
+	return mesh;
 }
